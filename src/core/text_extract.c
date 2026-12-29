@@ -18,9 +18,7 @@ static int buffer_append(text_buffer *buffer, char value)
     if (buffer->length + 1U >= buffer->capacity) {
         size_t next_capacity = buffer->capacity == 0U ? 256U : buffer->capacity * 2U;
         char *next = (char *)realloc(buffer->data, next_capacity);
-        if (next == NULL) {
-            return 0;
-        }
+        if (next == NULL) return 0;
         buffer->data = next;
         buffer->capacity = next_capacity;
     }
@@ -39,16 +37,23 @@ static char *copy_string(const char *source, size_t length)
     return copy;
 }
 
+static int ascii_equal(const char *left, const char *right, size_t length)
+{
+    for (size_t i = 0U; i < length; ++i) {
+        if (tolower((unsigned char)left[i]) != tolower((unsigned char)right[i])) return 0;
+    }
+    return 1;
+}
+
 static char *path_title(const char *path)
 {
     const char *name = strrchr(path, '/');
 #ifdef _WIN32
     const char *windows_name = strrchr(path, '\\');
-    if (windows_name != NULL && (name == NULL || windows_name > name)) {
-        name = windows_name;
-    }
+    if (windows_name != NULL && (name == NULL || windows_name > name)) name = windows_name;
 #endif
-    return copy_string(name == NULL ? path : name + 1, strlen(name == NULL ? path : name + 1));
+    name = name == NULL ? path : name + 1;
+    return copy_string(name, strlen(name));
 }
 
 static int append_entity(text_buffer *buffer, const char *entity, size_t length)
@@ -60,9 +65,7 @@ static int append_entity(text_buffer *buffer, const char *entity, size_t length)
     if (length == 4U && memcmp(entity, "apos", 4U) == 0) return buffer_append(buffer, '\'');
     if (length == 4U && memcmp(entity, "nbsp", 4U) == 0) return buffer_append(buffer, ' ');
     if (!buffer_append(buffer, '&')) return 0;
-    for (size_t i = 0U; i < length; ++i) {
-        if (!buffer_append(buffer, entity[i])) return 0;
-    }
+    for (size_t i = 0U; i < length; ++i) if (!buffer_append(buffer, entity[i])) return 0;
     return buffer_append(buffer, ';');
 }
 
@@ -70,7 +73,6 @@ static int html_to_text(const char *input, size_t length, char **out_text, char 
 {
     text_buffer body = {0};
     text_buffer title = {0};
-    int in_tag = 0;
     int in_title = 0;
     int in_ignored = 0;
     int pending_space = 0;
@@ -88,21 +90,17 @@ static int html_to_text(const char *input, size_t length, char **out_text, char 
             size_t name_end = start;
             while (name_end < end && isalpha((unsigned char)input[name_end])) ++name_end;
             size_t name_length = name_end - start;
-            if (name_length == 6U && strncasecmp(input + start, "script", 6U) == 0) in_ignored = closing ? 0 : 1;
-            if (name_length == 5U && strncasecmp(input + start, "style", 5U) == 0) in_ignored = closing ? 0 : 1;
-            if (name_length == 5U && strncasecmp(input + start, "title", 5U) == 0) in_title = closing ? 0 : 1;
-            if (name_length == 1U && (tolower((unsigned char)input[start]) == 'p' ||
-                tolower((unsigned char)input[start]) == 'h' ||
-                tolower((unsigned char)input[start]) == 'd' ||
-                tolower((unsigned char)input[start]) == 'l')) pending_space = 1;
-            if (name_length == 2U && (strncasecmp(input + start, "br", 2U) == 0 ||
-                strncasecmp(input + start, "li", 2U) == 0)) pending_space = 1;
-            in_tag = 1;
+            if (name_length == 6U && ascii_equal(input + start, "script", 6U)) in_ignored = closing ? 0 : 1;
+            if (name_length == 5U && ascii_equal(input + start, "style", 5U)) in_ignored = closing ? 0 : 1;
+            if (name_length == 5U && ascii_equal(input + start, "title", 5U)) in_title = closing ? 0 : 1;
+            if ((name_length == 1U && (tolower((unsigned char)input[start]) == 'p' ||
+                 tolower((unsigned char)input[start]) == 'h' ||
+                 tolower((unsigned char)input[start]) == 'd' ||
+                 tolower((unsigned char)input[start]) == 'l')) ||
+                (name_length == 2U && (ascii_equal(input + start, "br", 2U) ||
+                 ascii_equal(input + start, "li", 2U))) ||
+                (name_length == 3U && ascii_equal(input + start, "div", 3U))) pending_space = 1;
             i = end;
-            continue;
-        }
-        if (in_tag) {
-            if (ch == '>') in_tag = 0;
             continue;
         }
         if (in_ignored) continue;
@@ -117,10 +115,7 @@ static int html_to_text(const char *input, size_t length, char **out_text, char 
                 continue;
             }
         }
-        if (isspace((unsigned char)ch)) {
-            pending_space = 1;
-            continue;
-        }
+        if (isspace((unsigned char)ch)) { pending_space = 1; continue; }
         if (pending_space && body.length > 0U && !buffer_append(&body, ' ')) goto fail;
         if (!buffer_append(&body, ch)) goto fail;
         if (in_title && !buffer_append(&title, ch)) goto fail;
@@ -132,28 +127,26 @@ static int html_to_text(const char *input, size_t length, char **out_text, char 
     *out_text = body.data;
     *out_title = title.data;
     return 1;
-
 fail:
     free(body.data);
     free(title.data);
     return 0;
 }
 
-int opensearch_read_document(const char *path,
-                             char **out_title,
-                             char **out_body,
-                             char *error,
-                             size_t error_capacity)
+int opensearch_read_document(const char *path, char **out_title, char **out_body,
+                             char *error, size_t error_capacity)
 {
     FILE *file;
     long file_size;
     char *input;
     char *fallback_title;
     size_t read_size;
+    size_t path_length;
 
     if (path == NULL || out_title == NULL || out_body == NULL) return 0;
     *out_title = NULL;
     *out_body = NULL;
+    if (error != NULL && error_capacity > 0U) error[0] = '\0';
     file = fopen(path, "rb");
     if (file == NULL) {
         if (error != NULL && error_capacity > 0U) (void)snprintf(error, error_capacity, "Cannot open '%s'.", path);
@@ -178,9 +171,9 @@ int opensearch_read_document(const char *path,
     input[read_size] = '\0';
     fallback_title = path_title(path);
     if (fallback_title == NULL) { free(input); return 0; }
-
-    if (strstr(path, ".html") != NULL || strstr(path, ".htm") != NULL ||
-        strstr(path, ".HTML") != NULL || strstr(path, ".HTM") != NULL) {
+    path_length = strlen(path);
+    if ((path_length >= 5U && (ascii_equal(path + path_length - 5U, ".html", 5U))) ||
+        (path_length >= 4U && ascii_equal(path + path_length - 4U, ".htm", 4U))) {
         char *parsed_title = NULL;
         if (!html_to_text(input, read_size, out_body, &parsed_title)) {
             free(fallback_title); free(input); return 0;
