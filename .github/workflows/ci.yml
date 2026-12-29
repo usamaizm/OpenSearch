@@ -1,14 +1,11 @@
 name: CI
-
 on:
   push:
     branches: [main, "foundation/**"]
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build-and-test:
     name: ${{ matrix.name }}
@@ -29,22 +26,28 @@ jobs:
           - name: Windows / MSVC
             os: windows-latest
             cc: cl
-
     steps:
       - uses: actions/checkout@v4
-
+      - name: Install SQLite (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Install SQLite (macOS)
+        if: runner.os == 'macOS'
+        run: brew install sqlite
+      - name: Install SQLite (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: vcpkg install sqlite3:x64-windows
       - name: Configure (Unix)
         if: runner.os != 'Windows'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
         env:
           CC: ${{ matrix.cc }}
-
       - name: Configure (Windows)
         if: runner.os == 'Windows'
-        run: cmake -S . -B build -A x64
-
+        shell: pwsh
+        run: cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows
       - name: Build
         run: cmake --build build --config Debug --parallel
-
       - name: Test
         run: ctest --test-dir build -C Debug --output-on-failure
