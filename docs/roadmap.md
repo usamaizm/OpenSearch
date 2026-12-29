@@ -1,67 +1,50 @@
 # Roadmap
 
-This roadmap is directional. A milestone is complete only when its acceptance criteria and tests are published.
+The roadmap is milestone-driven. Each milestone should produce a working, testable capability before the next layer is added.
 
-## Milestone 0 — Foundation (current)
+## Milestone 0 — Foundation
 
-- [x] Establish a C17 build and minimal executable.
-- [x] Add a small unit-test target and CI.
-- [x] Document architecture, engineering principles, contribution expectations, and security policy.
-- [ ] Decide and document the long-term project name before broad promotion.
-- [ ] Add reproducible developer and release workflows across supported compilers.
+- [x] Establish C17 build, CLI skeleton, tests, and cross-platform CI.
+- [x] Document engineering principles and modular-monolith direction.
+- [x] Create a draft pull request without changing main.
 
 ## Milestone 1 — Local discovery vertical slice
 
-- Define a versioned resource and metadata model.
-- Import a small, user-provided corpus of local text/HTML documents.
-- Extract text safely and preserve source metadata.
-- Build a persistent local index with deterministic tests.
-- Implement a text-first search interface and stable, bounded API.
-- Establish baseline relevance, latency, memory, and indexing benchmarks.
-
-**Exit criteria:** a user can index a small local corpus, search it, inspect provenance, and reproduce the results without a cloud account or AI service.
+- [x] Import a local plain-text file or basic HTML file.
+- [x] Extract text and an HTML title without executing document content.
+- [x] Persist searchable content in a local SQLite FTS5 index.
+- [x] Search with ranked results, snippets, and source paths.
+- [x] Replace a document's previous indexed content transactionally.
+- [ ] Add recursive directory ingestion and bulk import.
+- [ ] Add explicit document metadata, stable source identifiers, and richer provenance.
+- [ ] Add repeatable performance and memory benchmarks.
+- [ ] Expand malformed-input, encoding, and adversarial-document tests.
 
 ## Milestone 2 — Responsible web discovery
 
-- Add a polite, configurable crawler with robots policy, rate limits, conditional requests, and SSRF defenses.
-- Add RSS/Atom and sitemap ingestion.
-- Implement deduplication, freshness tracking, canonical URLs, and incremental recrawling.
-- Publish crawl coverage and resource-budget metrics.
-- Add adversarial fixtures for spam, duplicates, malformed content, and hostile documents.
+- [ ] HTTP fetcher with timeouts, size limits, redirect policy, and clear errors.
+- [ ] Robots policy, rate limits, conditional requests, and source attribution.
+- [ ] URL canonicalization and duplicate detection.
+- [ ] Crawl scheduling with explicit per-host budgets.
 
-**Exit criteria:** a bounded crawl can be run safely and repeatably with transparent scope and resource use.
+## Milestone 3 — Cross-format evidence
 
-## Milestone 3 — Evidence and cross-format discovery
-
-- Add document and code ingestion, then selected image/audio/video capabilities.
-- Preserve page, section, timestamp, symbol, and dataset-field locations.
-- Build source provenance and evidence relationships.
-- Support comparisons, contradictions, and temporal changes.
-- Keep expensive inference optional.
+- [ ] Pluggable document extraction for formats beyond plain text and basic HTML.
+- [ ] Provenance graph and source independence tracking.
+- [ ] Freshness, contradictions, and uncertainty in result presentation.
 
 ## Milestone 4 — Federation, privacy, and agents
 
-- Define federation contracts and operator-controlled sharing.
-- Add local-first privacy controls and private-index boundaries.
-- Add stable developer APIs and evaluate MCP/OpenAPI integration.
-- Add agent/tool discovery with explicit authorization and isolation.
-- Add import/export and migration paths.
+- [ ] Federated query protocol and independently operated indexes.
+- [ ] Privacy-preserving access and explicit trust boundaries.
+- [ ] Agent/tool discovery with scoped authorization and auditability.
 
 ## Milestone 5 — Universal access and resilient networks
 
-- Add terminal and low-bandwidth interfaces, then tested legacy gateways.
-- Add offline packages, local caches, and store-and-forward behavior.
-- Integrate selected community mesh, satellite, radio, and delay-tolerant gateways where legal and technically supported.
-- Develop emergency-information discovery with authoritative-source provenance and clear limits.
+- [ ] Text-first web and terminal interfaces.
+- [ ] Offline synchronization and community-node operation.
+- [ ] Carefully scoped legacy gateways and tested compatibility profiles.
 
-## Research track — Future technologies
+## Research track
 
-Investigate post-quantum cryptographic migration, quantum-network interfaces, specialized compute backends, and emerging optical or space links. Research does not become a production dependency without an interoperable implementation, threat model, operational owner, and measured benefit.
-
-## Quality gates for every milestone
-
-- Automated tests and reproducible builds.
-- Security review appropriate to the attack surface.
-- Documented platform and protocol compatibility.
-- Resource and performance measurements.
-- Explicit limitations and migration considerations.
+Quantum networking, post-quantum cryptography, specialized radio/optical transports, and other future technologies remain research topics behind optional interfaces. They do not block delivery of the core discovery system.
