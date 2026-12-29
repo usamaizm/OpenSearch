@@ -19,15 +19,16 @@ The ambition is broad. The engineering approach will be incremental, measurable,
 
 ## Current status
 
-This repository is at the **foundation stage**. It currently contains a small C17 project skeleton, engineering documentation, and CI checks. It is not yet a functioning web search engine, crawler, federated network, or agent platform.
+The repository includes a C17 command-line application and a first offline local-search vertical slice. It can index one plain-text or basic HTML file at a time into a SQLite FTS5 database and search that database with ranked results and source paths.
 
-The first implementation milestone is deliberately narrow: establish a portable core, a reliable build-and-test loop, and the interfaces needed to grow without locking the project into premature complexity.
+This is not yet a web crawler, directory importer, network search engine, federated network, or agent platform. HTML extraction is intentionally lightweight; it is not a browser-grade HTML parser. FTS5 must be available in the linked SQLite build.
 
 ## Build
 
 Requirements:
 - CMake 3.20 or newer
 - A C17-capable compiler (GCC, Clang, or MSVC)
+- SQLite 3.9 or newer, compiled with FTS5 enabled
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
@@ -35,12 +36,15 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Run the command-line program:
+Index a document and search it:
 
 ```sh
-./build/opensearch --help
-./build/opensearch --version
+./build/opensearch index ./local-index.db ./notes.txt
+./build/opensearch index ./local-index.db ./article.html
+./build/opensearch search ./local-index.db "discovery platform" 10
 ```
+
+The database is local to the machine. Indexing the same path replaces its previous indexed content. The initial CLI accepts one file per command; recursive directory ingestion and bulk import are later work.
 
 On multi-configuration generators (for example, Visual Studio), select the configuration when building and testing:
 
