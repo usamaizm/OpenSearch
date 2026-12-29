@@ -111,6 +111,7 @@ static int html_to_text(const char *input, size_t length, char **out_text, char 
         }
         if (isspace((unsigned char)ch)) { pending_space = 1; continue; }
         if (pending_space && body.length > 0U && !buffer_append(&body, ' ')) goto fail;
+        if (in_title && pending_space && title.length > 0U && !buffer_append(&title, ' ')) goto fail;
         if (!buffer_append(&body, ch)) goto fail;
         if (in_title && !buffer_append(&title, ch)) goto fail;
         pending_space = 0;
