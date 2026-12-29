@@ -30,7 +30,7 @@ endfunction()
 
 add_library(opensearch_core STATIC src/core/version.c src/core/search.c src/core/text_extract.c)
 target_include_directories(opensearch_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/core)
-target_link_libraries(opensearch_core PUBLIC SQLite::SQLite3)
+target_link_libraries(opensearch_core PUBLIC SQLite3::SQLite3)
 target_compile_definitions(opensearch_core PRIVATE OPENSEARCH_VERSION="${PROJECT_VERSION}")
 opensearch_configure_target(opensearch_core)
 
