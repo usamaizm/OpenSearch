@@ -52,7 +52,7 @@ int main(void)
     }
     if (count != 1U || strcmp(results[0].title, "Local discovery") != 0 ||
         strstr(results[0].snippet, "SQLite") == NULL || strstr(results[0].snippet, "hiddenTerm") != NULL) {
-        (void)fprintf(stderr, "HTML extraction or search returned unexpected results.\n"); failed = 1;
+        (void)fprintf(stderr, "HTML assertion failed: count=%zu title='%s' snippet='%s'\n", count, count > 0U ? results[0].title : "", count > 0U ? results[0].snippet : ""); failed = 1;
     }
     opensearch_search_results_free(results, count); results = NULL; count = 0U;
     if (!opensearch_search(index, "federation", 10U, &results, &count, error, sizeof(error)) ||
