@@ -93,13 +93,7 @@ static int html_to_text(const char *input, size_t length, char **out_text, char 
             if (name_length == 6U && ascii_equal(input + start, "script", 6U)) in_ignored = closing ? 0 : 1;
             if (name_length == 5U && ascii_equal(input + start, "style", 5U)) in_ignored = closing ? 0 : 1;
             if (name_length == 5U && ascii_equal(input + start, "title", 5U)) in_title = closing ? 0 : 1;
-            if ((name_length == 1U && (tolower((unsigned char)input[start]) == 'p' ||
-                 tolower((unsigned char)input[start]) == 'h' ||
-                 tolower((unsigned char)input[start]) == 'd' ||
-                 tolower((unsigned char)input[start]) == 'l')) ||
-                (name_length == 2U && (ascii_equal(input + start, "br", 2U) ||
-                 ascii_equal(input + start, "li", 2U))) ||
-                (name_length == 3U && ascii_equal(input + start, "div", 3U))) pending_space = 1;
+            pending_space = 1;
             i = end;
             continue;
         }
